@@ -5,7 +5,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Sink, SinkConfig } from './types.js';
 import { createPgPool, getPgPool, closePgPool } from '../db/pg.js';
-import { ensureCorePartitions, ensureIbcPartitions } from '../db/partitions.js';
 import { upsertProgress } from '../db/progress.js';
 import { execBatchedInsert } from './pg/batch.js';
 import { recordMissingBlock, resolveMissingBlock } from '../db/missing_blocks.js';
@@ -2906,15 +2905,10 @@ export class PostgresSink implements Sink {
       let maxH: number | null = null;
       if (snapshot.blocks.length === 0) {
         // If we are flushing but have no blocks (e.g. metadata only),
-        // skip partition check or use a fallback if absolutely needed.
+        // skip or use a fallback if absolutely needed.
         await client.query('BEGIN');
         transactionStarted = true;
       } else {
-        const heights = snapshot.blocks.map(r => r.height);
-        const minH = Math.min(...heights);
-        maxH = Math.max(...heights);
-
-        await ensureCorePartitions(client, minH, maxH);
         await client.query('BEGIN');
         transactionStarted = true;
       }
@@ -2983,16 +2977,6 @@ export class PostgresSink implements Sink {
       await execBatchedInsert(client, 'core.validator_missed_blocks', ['operator_address', 'height'], snapshot.missedBlocks, 'ON CONFLICT (operator_address, height) DO NOTHING');
 
       // IBC Data
-      if (snapshot.ibcPackets.length > 0 || snapshot.ibcTransfers.length > 0) {
-        const seqs = [...snapshot.ibcPackets, ...snapshot.ibcTransfers]
-          .map((r: any) => Number(r.sequence))
-          .filter((n: number) => Number.isFinite(n));
-        if (seqs.length > 0) {
-          const minSeq = Math.min(...seqs);
-          const maxSeq = Math.max(...seqs);
-          await ensureIbcPartitions(client, minSeq, maxSeq);
-        }
-      }
       await flushIbcPackets(client, snapshot.ibcPackets);
       await flushIbcChannels(client, snapshot.ibcChannels);
       await flushIbcTransfers(client, snapshot.ibcTransfers);

@@ -38,8 +38,7 @@ CREATE TABLE core.blocks (
     data_hash    TEXT NULL,
     evidence_count INT DEFAULT 0,
     app_hash     TEXT NULL
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.blocks_p0 PARTITION OF core.blocks FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE INDEX IF NOT EXISTS idx_blocks_time ON core.blocks USING BTREE (time);
 CREATE INDEX IF NOT EXISTS idx_blocks_proposer ON core.blocks (proposer_address);
@@ -66,15 +65,13 @@ CREATE TABLE core.validator_set (
     voting_power      BIGINT NOT NULL,
     proposer_priority BIGINT NULL,
     PRIMARY KEY (height, operator_address)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.validator_set_p0 PARTITION OF core.validator_set FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE TABLE core.validator_missed_blocks (
     operator_address TEXT   NOT NULL,
     height           BIGINT NOT NULL,
     PRIMARY KEY (operator_address, height)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.validator_missed_blocks_p0 PARTITION OF core.validator_missed_blocks FOR VALUES FROM (0) TO (500000);
+);
 
 -- ============================================================================
 -- 2) TRANSACTIONS / MESSAGES / EVENTS
@@ -93,8 +90,7 @@ CREATE TABLE IF NOT EXISTS core.transactions (
     log_summary TEXT       NULL,
     time       TIMESTAMPTZ NOT NULL,
     PRIMARY KEY (height, tx_hash)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.transactions_p0 PARTITION OF core.transactions FOR VALUES FROM (0) TO (500000);
+);
 CREATE INDEX IF NOT EXISTS idx_txs_hash ON core.transactions (tx_hash);
 
 CREATE TABLE IF NOT EXISTS core.messages (
@@ -105,8 +101,7 @@ CREATE TABLE IF NOT EXISTS core.messages (
     value     JSONB  NOT NULL,
     signer    TEXT   NULL,
     PRIMARY KEY (height, tx_hash, msg_index)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.messages_p0 PARTITION OF core.messages FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE TABLE core.events (
     tx_hash     TEXT  NOT NULL,
@@ -116,8 +111,7 @@ CREATE TABLE core.events (
     attributes  JSONB NOT NULL,
     height      BIGINT NOT NULL,
     PRIMARY KEY (height, tx_hash, msg_index, event_index)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.events_p0 PARTITION OF core.events FOR VALUES FROM (0) TO (100000);
+);
 
 CREATE TABLE core.event_attrs (
     tx_hash     TEXT NOT NULL,
@@ -128,8 +122,7 @@ CREATE TABLE core.event_attrs (
     value       TEXT NULL,
     height      BIGINT NOT NULL,
     PRIMARY KEY (height, tx_hash, msg_index, event_index, attr_index)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.event_attrs_p0 PARTITION OF core.event_attrs FOR VALUES FROM (0) TO (100000);
+);
 
 -- Tracks heights that failed RPC fetch/processing after retries.
 CREATE TABLE IF NOT EXISTS core.missing_blocks (
@@ -157,8 +150,7 @@ CREATE TABLE IF NOT EXISTS bank.transfers (
     amount    NUMERIC(80, 0) NOT NULL,
     height    BIGINT         NOT NULL,
     PRIMARY KEY (height, tx_hash, msg_index, from_addr, to_addr, denom)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS bank.transfers_p0 PARTITION OF bank.transfers FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE TABLE bank.balance_deltas (
     height  BIGINT         NOT NULL,
@@ -166,10 +158,7 @@ CREATE TABLE bank.balance_deltas (
     denom   TEXT           NOT NULL,
     delta   NUMERIC(80, 0) NOT NULL,
     PRIMARY KEY (height, account, denom)
-) PARTITION BY RANGE (height);
-
--- ✅ FIXED: Added missing initial partition
-CREATE TABLE IF NOT EXISTS bank.balance_deltas_p0 PARTITION OF bank.balance_deltas FOR VALUES FROM (0) TO (500000);
+);
 
 -- ✅ FIXED: Added missing progress tracking table
 CREATE TABLE IF NOT EXISTS core.indexer_progress (
@@ -177,6 +166,7 @@ CREATE TABLE IF NOT EXISTS core.indexer_progress (
     last_height BIGINT NOT NULL DEFAULT 0,
     updated_at  TIMESTAMPTZ DEFAULT now()
 );
+
 CREATE TABLE bank.balances_current (
     account  TEXT PRIMARY KEY,
     balances JSONB NOT NULL
@@ -194,7 +184,7 @@ CREATE TABLE stake.delegation_events (
     amount            NUMERIC(80, 0) NOT NULL,
     completion_time   TIMESTAMPTZ    NULL,
     PRIMARY KEY (height, tx_hash, msg_index)
-) PARTITION BY RANGE (height);
+);
 
 CREATE TABLE stake.delegations_current (
     delegator_address TEXT           NOT NULL,
@@ -215,7 +205,7 @@ CREATE TABLE stake.distribution_events (
     amount            NUMERIC(80, 0) NULL,
     withdraw_address  TEXT           NULL,
     PRIMARY KEY (height, tx_hash, msg_index)
-) PARTITION BY RANGE (height);
+);
 
 -- ============================================================================
 -- 4) GOVERNANCE
@@ -244,7 +234,7 @@ CREATE TABLE gov.deposits (
     tx_hash     TEXT           NOT NULL,
     msg_index   INT            NOT NULL DEFAULT 0,
     PRIMARY KEY (proposal_id, depositor, denom, height, tx_hash, msg_index)
-) PARTITION BY RANGE (height);
+);
 
 CREATE TABLE gov.votes (
     proposal_id BIGINT          NOT NULL,
@@ -254,7 +244,7 @@ CREATE TABLE gov.votes (
     height      BIGINT          NOT NULL,
     tx_hash     TEXT            NOT NULL,
     PRIMARY KEY (proposal_id, voter, height, tx_hash)
-) PARTITION BY RANGE (height);
+);
 
 -- ============================================================================
 -- 5) IBC
@@ -412,7 +402,7 @@ CREATE TABLE wasm.contract_migrations (
     height       BIGINT NOT NULL,
     tx_hash      TEXT   NOT NULL,
     PRIMARY KEY (contract, height, tx_hash)
-) PARTITION BY RANGE (height);
+);
 
 CREATE TABLE IF NOT EXISTS wasm.executions (
     tx_hash   TEXT    NOT NULL,
@@ -426,8 +416,7 @@ CREATE TABLE IF NOT EXISTS wasm.executions (
     gas_used  BIGINT  NULL,
     height    BIGINT  NOT NULL,
     PRIMARY KEY (height, tx_hash, msg_index)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS wasm.executions_p0 PARTITION OF wasm.executions FOR VALUES FROM (0) TO (500000);
+);
 
 -- 👇👇 MISSING TABLE ADDED 👇👇
 CREATE TABLE IF NOT EXISTS wasm.events (
@@ -439,13 +428,9 @@ CREATE TABLE IF NOT EXISTS wasm.events (
     event_type  TEXT NOT NULL,
     attributes  JSONB NOT NULL,
     PRIMARY KEY (height, tx_hash, msg_index, event_index)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS wasm.events_p0 PARTITION OF wasm.events FOR VALUES FROM (0) TO (500000);
+);
 
--- ✅ REMOVED: Redundant wasm.dex_swaps (Moved to specialized analytics files)
-
--- ✅ REMOVED: Duplicate tokens.factory_tokens definition
-
+-- Track admin changes for security auditing
 CREATE TABLE IF NOT EXISTS wasm.event_attrs (
     contract    TEXT NOT NULL,
     height      BIGINT NOT NULL,
@@ -456,8 +441,7 @@ CREATE TABLE IF NOT EXISTS wasm.event_attrs (
     key         TEXT NOT NULL,
     value       TEXT NULL,
     PRIMARY KEY (height, tx_hash, msg_index, event_index, attr_index)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS wasm.event_attrs_p0 PARTITION OF wasm.event_attrs FOR VALUES FROM (0) TO (500000);
+);
 
 -- Track admin changes for security auditing
 CREATE TABLE IF NOT EXISTS wasm.admin_changes (
@@ -469,8 +453,7 @@ CREATE TABLE IF NOT EXISTS wasm.admin_changes (
     new_admin   TEXT NULL,
     action      TEXT NOT NULL,  -- 'update' or 'clear'
     PRIMARY KEY (height, tx_hash, msg_index)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS wasm.admin_changes_p0 PARTITION OF wasm.admin_changes FOR VALUES FROM (0) TO (500000);
+);
 
 
 -- ============================================================================
@@ -484,8 +467,7 @@ CREATE TABLE authz_feegrant.authz_grants (
     height       BIGINT      NOT NULL,
     revoked      BOOLEAN     NOT NULL DEFAULT FALSE,
     PRIMARY KEY (granter, grantee, msg_type_url, height)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS authz_feegrant.authz_grants_p0 PARTITION OF authz_feegrant.authz_grants FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE TABLE authz_feegrant.fee_grants (
     granter    TEXT        NOT NULL,
@@ -495,8 +477,7 @@ CREATE TABLE authz_feegrant.fee_grants (
     height     BIGINT      NOT NULL,
     revoked    BOOLEAN     NOT NULL DEFAULT FALSE,
     PRIMARY KEY (granter, grantee, height)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS authz_feegrant.fee_grants_p0 PARTITION OF authz_feegrant.fee_grants FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE INDEX IF NOT EXISTS idx_authz_grants_grantee ON authz_feegrant.authz_grants (grantee, height DESC);
 CREATE INDEX IF NOT EXISTS idx_fee_grants_grantee ON authz_feegrant.fee_grants (grantee, height DESC);
@@ -512,8 +493,7 @@ CREATE TABLE IF NOT EXISTS tokens.cw20_transfers (
     height    BIGINT         NOT NULL,
     tx_hash   TEXT           NOT NULL,
     PRIMARY KEY (height, tx_hash, contract, from_addr, to_addr)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS tokens.cw20_transfers_p0 PARTITION OF tokens.cw20_transfers FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE INDEX IF NOT EXISTS idx_cw20_from ON tokens.cw20_transfers (contract, from_addr, height DESC);
 CREATE INDEX IF NOT EXISTS idx_cw20_to ON tokens.cw20_transfers (contract, to_addr, height DESC);
@@ -539,8 +519,7 @@ CREATE TABLE core.network_params (
     old_value JSONB       NULL,
     new_value JSONB       NOT NULL,
     PRIMARY KEY (height, module, param_key)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS core.network_params_p0 PARTITION OF core.network_params FOR VALUES FROM (0) TO (500000);
+);
 
 -- ============================================================================
 -- 10) QUERY-PATTERN INDEXES (For 5.4M+ scale)
@@ -588,9 +567,6 @@ CREATE TABLE IF NOT EXISTS zigchain.dex_pools (
     tx_hash          TEXT NULL
 );
 
--- ✅ REMOVED: Redundant zigchain.dex_swaps and dex_liquidity (Moved to 035-zigchain-schema.sql)
-
-
 -- Zigchain Wrapper Settings
 CREATE TABLE IF NOT EXISTS zigchain.wrapper_settings (
     denom                  TEXT PRIMARY KEY CHECK (btrim(denom) <> ''),
@@ -616,8 +592,7 @@ CREATE TABLE IF NOT EXISTS zigchain.wrapper_events (
     denom     TEXT NULL,
     metadata  JSONB NULL,
     PRIMARY KEY (height, tx_hash, msg_index, event_index, action)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS zigchain.wrapper_events_p0 PARTITION OF zigchain.wrapper_events FOR VALUES FROM (0) TO (500000);
+);
 
 -- Tokens Factory Supply Events
 CREATE TABLE IF NOT EXISTS tokens.factory_supply_events (
@@ -641,5 +616,4 @@ CREATE TABLE IF NOT EXISTS tokens.factory_supply_events (
     CONSTRAINT chk_factory_supply_denom_non_empty
         CHECK (length(trim(denom)) > 0),
     PRIMARY KEY (height, tx_hash, msg_index, event_index, denom, action)
-) PARTITION BY RANGE (height);
-CREATE TABLE IF NOT EXISTS tokens.factory_supply_events_p0 PARTITION OF tokens.factory_supply_events FOR VALUES FROM (0) TO (500000);
+);

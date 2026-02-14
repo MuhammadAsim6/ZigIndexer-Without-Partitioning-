@@ -66,10 +66,7 @@ CREATE TABLE IF NOT EXISTS zigchain.dex_swaps (
     timestamp         TIMESTAMPTZ DEFAULT NOW(),
     -- Composite Primary Key (tx uniqueness + partition key)
     PRIMARY KEY (tx_hash, msg_index, event_index, block_height)
-) PARTITION BY RANGE (block_height);
-
--- Auto-Partition: 0 to 500k Blocks
-CREATE TABLE IF NOT EXISTS zigchain.dex_swaps_p0 PARTITION OF zigchain.dex_swaps FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE INDEX IF NOT EXISTS idx_dex_swaps_pool ON zigchain.dex_swaps(pool_id);
 CREATE INDEX IF NOT EXISTS idx_dex_swaps_sender ON zigchain.dex_swaps(sender_address);
@@ -92,9 +89,7 @@ CREATE TABLE IF NOT EXISTS zigchain.dex_liquidity (
     timestamp         TIMESTAMPTZ DEFAULT NOW(),
     -- Composite Primary Key (tx uniqueness + partition key)
     PRIMARY KEY (tx_hash, msg_index, block_height)
-) PARTITION BY RANGE (block_height);
-
-CREATE TABLE IF NOT EXISTS zigchain.dex_liquidity_p0 PARTITION OF zigchain.dex_liquidity FOR VALUES FROM (0) TO (500000);
+);
 
 CREATE INDEX IF NOT EXISTS idx_dex_liq_pool ON zigchain.dex_liquidity(pool_id);
 CREATE INDEX IF NOT EXISTS idx_dex_liq_sender ON zigchain.dex_liquidity(sender_address);

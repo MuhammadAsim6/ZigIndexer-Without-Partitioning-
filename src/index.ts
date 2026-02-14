@@ -197,64 +197,64 @@ async function main() {
 
           const rows = [];
           for (const v of (stakingVals as any[])) {
-              const opAddr = v.operator_address || v.operatorAddress || v.address || v.operator_addr;
-              if (!opAddr) continue;
+            const opAddr = v.operator_address || v.operatorAddress || v.address || v.operator_addr;
+            if (!opAddr) continue;
 
-              let consAddr: string | null = null;
-              const pubAny = v.consensus_pubkey || v.consensusPubkey || v.consensusPubKey || v.consensus_pub_key;
-              if (pubAny?.value) {
-                try {
-                  let rawVal: Uint8Array;
-                  if (typeof pubAny.value === 'string') {
-                    rawVal = base64ToBytes(pubAny.value);
-                  } else if (typeof pubAny.value === 'object' && pubAny.value !== null) {
-                    rawVal = new Uint8Array(Object.values(pubAny.value));
-                  } else {
-                    throw new Error('Unsupported pubAny.value type: ' + typeof pubAny.value);
-                  }
-
-                  const decodedPub = decodeAnyWithRoot(pubAny['@type'] || pubAny.type_url || pubAny.typeUrl, rawVal, protoRoot);
-                  const rawKey = decodedPub.key || decodedPub.value;
-
-                  if (rawKey) {
-                    const rawKeyB64 = (typeof rawKey === 'string')
-                      ? rawKey
-                      : Buffer.from(Object.values(rawKey) as any).toString('base64');
-
-                    consAddr = deriveConsensusAddress(rawKeyB64);
-                    log.info(`[start] derived consAddr ${consAddr} for ${opAddr}`);
-                  }
-                } catch (e) {
-                  log.warn(`Failed to derive consAddr for ${opAddr}: ${e}`);
+            let consAddr: string | null = null;
+            const pubAny = v.consensus_pubkey || v.consensusPubkey || v.consensusPubKey || v.consensus_pub_key;
+            if (pubAny?.value) {
+              try {
+                let rawVal: Uint8Array;
+                if (typeof pubAny.value === 'string') {
+                  rawVal = base64ToBytes(pubAny.value);
+                } else if (typeof pubAny.value === 'object' && pubAny.value !== null) {
+                  rawVal = new Uint8Array(Object.values(pubAny.value));
+                } else {
+                  throw new Error('Unsupported pubAny.value type: ' + typeof pubAny.value);
                 }
+
+                const decodedPub = decodeAnyWithRoot(pubAny['@type'] || pubAny.type_url || pubAny.typeUrl, rawVal, protoRoot);
+                const rawKey = decodedPub.key || decodedPub.value;
+
+                if (rawKey) {
+                  const rawKeyB64 = (typeof rawKey === 'string')
+                    ? rawKey
+                    : Buffer.from(Object.values(rawKey) as any).toString('base64');
+
+                  consAddr = deriveConsensusAddress(rawKeyB64);
+                  log.info(`[start] derived consAddr ${consAddr} for ${opAddr}`);
+                }
+              } catch (e) {
+                log.warn(`Failed to derive consAddr for ${opAddr}: ${e}`);
               }
+            }
 
-              const commRates = v.commission?.commissionRates || v.commission?.commission_rates;
+            const commRates = v.commission?.commissionRates || v.commission?.commission_rates;
 
-              const toDecimal = (val: string | number | null | undefined): string | null => {
-                if (val == null) return null;
-                try {
-                  const str = String(val);
-                  if (str.includes('.') && parseFloat(str) < 100) return str;
-                  const num = BigInt(str);
-                  const divisor = BigInt('1000000000000000000');
-                  const intPart = num / divisor;
-                  const fracPart = num % divisor;
-                  const fracStr = fracPart.toString().padStart(18, '0');
-                  return `${intPart}.${fracStr}`;
-                } catch { return null; }
-              };
+            const toDecimal = (val: string | number | null | undefined): string | null => {
+              if (val == null) return null;
+              try {
+                const str = String(val);
+                if (str.includes('.') && parseFloat(str) < 100) return str;
+                const num = BigInt(str);
+                const divisor = BigInt('1000000000000000000');
+                const intPart = num / divisor;
+                const fracPart = num % divisor;
+                const fracStr = fracPart.toString().padStart(18, '0');
+                return `${intPart}.${fracStr}`;
+              } catch { return null; }
+            };
 
-              let rawPubkeyB64: string | null = null;
-              if (pubAny?.value) {
-                try {
-                  if (typeof pubAny.value === 'string') {
-                    rawPubkeyB64 = pubAny.value;
-                  } else if (typeof pubAny.value === 'object' && pubAny.value !== null) {
-                    rawPubkeyB64 = Buffer.from(Object.values(pubAny.value) as any).toString('base64');
-                  }
-                } catch (e) { /* ignore */ }
-              }
+            let rawPubkeyB64: string | null = null;
+            if (pubAny?.value) {
+              try {
+                if (typeof pubAny.value === 'string') {
+                  rawPubkeyB64 = pubAny.value;
+                } else if (typeof pubAny.value === 'object' && pubAny.value !== null) {
+                  rawPubkeyB64 = Buffer.from(Object.values(pubAny.value) as any).toString('base64');
+                }
+              } catch (e) { /* ignore */ }
+            }
 
             rows.push({
               operator_address: opAddr,
@@ -293,7 +293,6 @@ async function main() {
       const pool = getPgPool();
       const client = await pool.connect();
       try {
-        await ensureCorePartitions(client, startFrom, startFrom);
 
         const modules = [
           { name: 'auth', path: '/cosmos.auth.v1beta1.Query/Params', resp: 'cosmos.auth.v1beta1.QueryParamsResponse' },

@@ -29,12 +29,8 @@ CREATE TABLE IF NOT EXISTS wasm.dex_swaps (
     block_height      BIGINT NOT NULL,
     timestamp         TIMESTAMPTZ,
     PRIMARY KEY (tx_hash, msg_index, event_index, block_height)
+);
 
-) PARTITION BY RANGE (block_height);
-
-CREATE TABLE IF NOT EXISTS wasm.dex_swaps_p0 PARTITION OF wasm.dex_swaps 
-    FOR VALUES FROM (0) TO (500000);
--- Additional partitions created automatically by util.ensure_partition_for_height()
 
 -- Performance Indexes
 CREATE INDEX IF NOT EXISTS idx_wasm_swaps_contract ON wasm.dex_swaps (contract, block_height DESC);

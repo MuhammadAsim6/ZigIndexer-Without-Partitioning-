@@ -22,10 +22,7 @@ CREATE TABLE IF NOT EXISTS tokens.factory_supply_events (
     CONSTRAINT chk_factory_supply_denom_non_empty
         CHECK (length(trim(denom)) > 0),
     PRIMARY KEY (height, tx_hash, msg_index, event_index, denom, action)
-) PARTITION BY RANGE (height);
-
-CREATE TABLE IF NOT EXISTS tokens.factory_supply_events_p0 PARTITION OF tokens.factory_supply_events 
-    FOR VALUES FROM (0) TO (500000);
+);
 
 -- Index for searching supply history of a specific token
 CREATE INDEX IF NOT EXISTS idx_factory_supply_denom ON tokens.factory_supply_events (denom);
